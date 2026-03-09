@@ -25,14 +25,31 @@ def read_root():
     return {"message": "FastAPIとSupabaseが連携しました！"}
 
 # データベースからアーティスト一覧を取得するAPI
+# 🔍 修正：アーティスト名と曲名の両方から検索できるように強化！
 @app.get("/artists")
-def get_artists(name: str = None): # ← (name: str = None) を追加！
+def get_artists(name: str = None):
+    # 基本となるクエリ（全件取得の準備）
     query = supabase.table("artists").select("*")
     
-    # もし「?name=〇〇」という指定が来たら、あいまい検索を実行！
     if name:
-        # ilike と % を使うことで、「あい」だけで「あいみょん」がヒットします
-        query = query.ilike("name", f"%{name}%")
+        # 1. アーティスト名にキーワードが含まれるかチェック
+        artist_res = supabase.table("artists").select("id").ilike("name", f"%{name}%").execute()
+        artist_ids = [a["id"] for a in artist_res.data]
+        
+        # 2. 曲名にキーワードが含まれるかチェック
+        # songsテーブルから、入力された名前に一致する曲を持つアーティストIDを拾ってくる
+        song_res = supabase.table("songs").select("artist_id").ilike("title", f"%{name}%").execute()
+        song_artist_ids = [s["artist_id"] for s in song_res.data]
+        
+        # 3. 両方の結果を合体させて、重複を取り除く
+        total_ids = list(set(artist_ids + song_artist_ids))
+        
+        # 4. 該当するアーティストがいれば、そのIDで絞り込む
+        if total_ids:
+            query = query.in_("id", total_ids)
+        else:
+            # 1件もヒットしない場合は、空のリストを返すようにわざと存在しない条件を入れる
+            return []
     
     response = query.execute()
     return response.data
