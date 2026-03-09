@@ -26,9 +26,12 @@ def read_root():
 
 # データベースからアーティスト一覧を取得するAPI
 @app.get("/artists")
-def get_artists(name: str = None): # (name: str = None) を追加することで検索に対応します
+def get_artists(name: str = None): # ← (name: str = None) を追加！
     query = supabase.table("artists").select("*")
+    
+    # もし「?name=〇〇」という指定が来たら、あいまい検索を実行！
     if name:
+        # ilike と % を使うことで、「あい」だけで「あいみょん」がヒットします
         query = query.ilike("name", f"%{name}%")
     
     response = query.execute()
