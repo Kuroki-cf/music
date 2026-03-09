@@ -6,10 +6,11 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"], # 許可するURL
+    # localhost だけでなく、全てのURL（"*"）からのアクセスを許可するように変更すると確実です
+    allow_origins=["*"], 
     allow_credentials=True,
-    allow_methods=["*"], # 全てのリクエストメソッド(GET,POST等)を許可
-    allow_headers=["*"], # 全てのヘッダーを許可
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 # 👇 ここにご自身のSupabaseのURLとAPIキーを貼り付けます
@@ -25,9 +26,12 @@ def read_root():
 
 # データベースからアーティスト一覧を取得するAPI
 @app.get("/artists")
-def get_artists():
-    # Supabaseの「artists」テーブルからすべてのデータ(*)を取得
-    response = supabase.table("artists").select("*").execute()
+def get_artists(name: str = None): # (name: str = None) を追加することで検索に対応します
+    query = supabase.table("artists").select("*")
+    if name:
+        query = query.ilike("name", f"%{name}%")
+    
+    response = query.execute()
     return response.data
 
 # データベースに新しいアーティストを登録するAPI
