@@ -27,20 +27,28 @@ supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 def read_root():
     return {"message": "FastAPIとSupabaseが連携しました！"}
 
-# 既存の検索機能（ここは変更なし）
 @app.get("/artists")
 def get_artists(name: str = None):
     query = supabase.table("artists").select("*")
+    
     if name:
-        artist_res = supabase.table("artists").select("id").ilike("name", f"%{name}%").execute()
+        # 🔍 修正ポイント：名前(name)だけでなく、AIが作ったキーワード(search_name)も同時に探す！
+        artist_res = supabase.table("artists").select("id").or_(
+            f"name.ilike.%{name}%,search_name.ilike.%{name}%"
+        ).execute()
         artist_ids = [a["id"] for a in artist_res.data]
+        
+        # 曲名からの検索（前回分）
         song_res = supabase.table("songs").select("artist_id").ilike("title", f"%{name}%").execute()
         song_artist_ids = [s["artist_id"] for s in song_res.data]
+        
         total_ids = list(set(artist_ids + song_artist_ids))
+        
         if total_ids:
             query = query.in_("id", total_ids)
         else:
             return []
+    
     response = query.execute()
     return response.data
 
