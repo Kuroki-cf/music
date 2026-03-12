@@ -52,26 +52,31 @@ def get_artists(name: str = None):
     response = query.execute()
     return response.data
 
-# 🚀 【ここを書き換え！】AIエージェントによるアーティスト登録
 @app.post("/artists")
 def create_artist(name: str):
-    # 🤖 Geminiに読み仮名やキーワードを生成してもらう
+    # 🤖 AIへの命令（プロンプト）をさらに短く、シンプルに。
+    # 余計な言葉を一切出さないように指定します。
+    prompt = f"{name} の読み仮名（ひらがな）、カタカナ、英語、略称をコンマ区切りで。説明不要。"
+    
     try:
-        prompt = (
-    f"アーティスト名「{name}」の読み仮名（ひらがな）、カタカナ、"
-    "および検索されそうな略称や別名を、全てコンマ区切りの1行で出力してください。"
-    "説明や挨拶、句読点は一切不要です。キーワードのみを返してください。")
+        # タイムアウトを防ぐために、短時間で答えを出すよう促す
         response = model.generate_content(prompt)
-        search_keywords = response.text.replace('\n', '').strip()
+        # AIの回答から余計な改行や空白を徹底的に排除
+        search_keywords = response.text.replace('\n', '').replace('\r', '').strip()
+        
+        # もしAIが何も返さなかった時のためのバックアップ
+        if not search_keywords:
+            search_keywords = name 
     except Exception as e:
         print(f"AI生成エラー: {e}")
-        search_keywords = ""
+        search_keywords = name # エラー時はとりあえず名前を入れておく
 
-    # Supabaseの「artists」テーブルに名前とAI生成キーワードを挿入
+    # 保存
     response = supabase.table("artists").insert({
-        "name": name,
-        "search_name": search_keywords # 👈 Supabaseに追加したカラム名と一致させてください
+        "name": name, 
+        "search_name": search_keywords
     }).execute()
+    
     return response.data
 
 # --- 以下、既存の個別取得や曲登録API（変更なし） ---
