@@ -57,9 +57,12 @@ def get_artists(name: str = None):
 def create_artist(name: str):
     # 🤖 Geminiに読み仮名やキーワードを生成してもらう
     try:
-        prompt = f"アーティスト名「{name}」の読み仮名（ひらがな）、カタカナ、英語表記、および検索されそうな略称や別名を、全てコンマ区切りの1行で出力してください。余計な説明は不要です。"
+        prompt = (
+    f"アーティスト名「{name}」の読み仮名（ひらがな）、カタカナ、"
+    "および検索されそうな略称や別名を、全てコンマ区切りの1行で出力してください。"
+    "説明や挨拶、句読点は一切不要です。キーワードのみを返してください。")
         response = model.generate_content(prompt)
-        search_keywords = response.text.strip()
+        search_keywords = response.text.replace('\n', '').strip()
     except Exception as e:
         print(f"AI生成エラー: {e}")
         search_keywords = ""
