@@ -36,17 +36,17 @@ def read_root():
     return {"message": "FastAPIとSupabaseが連携しました！"}
 
 @app.get("/artists")
-def get_artists(name: str = None):
+def get_artists(name: str = None, sort_order: str = "asc"):
+    # クエリの基本形を作成
     query = supabase.table("artists").select("*")
     
+    # 1. 検索機能 (既存のロジック)
     if name:
-        # 名前(name)かAIキーワード(search_name)のどちらかにヒットするか検索
         artist_res = supabase.table("artists").select("id").or_(
             f"name.ilike.%{name}%,search_name.ilike.%{name}%"
         ).execute()
         artist_ids = [a["id"] for a in artist_res.data]
         
-        # 曲名からの検索
         song_res = supabase.table("songs").select("artist_id").ilike("title", f"%{name}%").execute()
         song_artist_ids = [s["artist_id"] for s in song_res.data]
         
@@ -56,6 +56,12 @@ def get_artists(name: str = None):
             query = query.in_("id", total_ids)
         else:
             return []
+    
+    # 2. 並べ替え機能 (追加)
+    # search_name（ひらがな/カタカナ等）を基準にソートすると五十音順が綺麗になります
+    # ascending=True なら A→Z (昇順), False なら Z→A (降順)
+    is_asc = True if sort_order == "asc" else False
+    query = query.order("search_name", ascending=is_asc)
     
     response = query.execute()
     return response.data
