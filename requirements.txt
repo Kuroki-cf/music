@@ -1,5 +1,5 @@
-fastapi
-uvicorn
-supabase
-google-generativeai
-python-dotenv
+fastapi>=0.128,<0.129
+uvicorn[standard]>=0.39,<0.40
+supabase>=2.31,<3
+google-genai>=1.47,<2
+python-dotenv>=1.2,<2
